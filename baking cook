@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>퍼스트 베이킹 공방 VR</title>
+<script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+<style>
+  body { margin: 0; font-family: sans-serif; }
+  #intro {
+    position: fixed; inset: 0; z-index: 9999;
+    background: linear-gradient(160deg, #5b3a21 0%, #8a5a32 100%);
+    color: #fff6e6; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding: 24px;
+  }
+  #intro h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -0.5px; }
+  #intro .sub { color: #f2c14e; font-weight: 700; margin-bottom: 22px; }
+  #intro ol { text-align: left; max-width: 340px; line-height: 1.8; font-size: 16px; opacity: .95; }
+  #intro b { color: #f2c14e; }
+  #startBtn {
+    margin-top: 26px; padding: 14px 40px; font-size: 18px; font-weight: 800;
+    border: none; border-radius: 999px; background: #f2c14e; color: #5b3a21;
+    cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.3);
+  }
+  #startBtn:active { transform: translateY(1px); }
+  #hint { margin-top: 16px; font-size: 13px; opacity: .8; max-width: 320px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="intro">
+  <h1>🥐 퍼스트 베이킹 공방</h1>
+  <div class="sub">VR 베이킹 체험 · 퀘스트3</div>
+  <ol>
+    <li><b>그립 버튼</b>으로 가까운 재료를 집어요</li>
+    <li>밀가루·버터·계란·설탕을 <b>그릇</b>에 넣어요</li>
+    <li>생긴 <b>반죽</b>을 집어 <b>오븐</b>에 넣어요</li>
+    <li>노릇하게 구워진 빵이 완성됩니다!</li>
+  </ol>
+  <button id="startBtn">시작하기</button>
+  <div id="hint">PC에서는 마우스로 둘러보고 재료를 클릭하세요.<br>퀘스트3에서는 오른쪽 아래 고글 아이콘으로 VR에 입장하세요.</div>
+</div>
+
+<a-scene id="scene"
+  background="color: #f3e3c6"
+  vr-mode-ui="enabled: true"
+  renderer="antialias: true; colorManagement: true; physicallyCorrectLights: true"
+  bakery-game>
+
+  <!-- Lighting -->
+  <a-entity light="type: ambient; color: #fff1d8; intensity: 0.65"></a-entity>
+  <a-entity light="type: point; color: #ffd98a; intensity: 0.9; distance: 8; decay: 1.2" position="0 2.5 -0.6"></a-entity>
+  <a-entity light="type: directional; color: #fff; intensity: 0.45" position="2 4 2"></a-entity>
+
+  <!-- Room -->
+  <a-plane rotation="-90 0 0" width="9" height="9" color="#a9763f" position="0 0 0"></a-plane>
+  <a-plane rotation="90 0 0" width="9" height="9" color="#f6ead2" position="0 3.2 0"></a-plane>
+  <a-plane rotation="0 0 0" width="9" height="3.2" color="#eddcc0" position="0 1.6 -2.6"></a-plane>
+  <a-plane rotation="0 180 0" width="9" height="3.2" color="#eddcc0" position="0 1.6 2.6"></a-plane>
+  <a-plane rotation="0 90 0" width="9" height="3.2" color="#e6d3b3" position="-2.6 1.6 0"></a-plane>
+  <a-plane rotation="0 -90 0" width="9" height="3.2" color="#e6d3b3" position="2.6 1.6 0"></a-plane>
+
+  <!-- Pendant light -->
+  <a-cylinder position="0 2.55 -0.6" radius="0.16" height="0.18" color="#5b3a21"></a-cylinder>
+  <a-sphere position="0 2.42 -0.6" radius="0.07" color="#fff2c8" material="emissive: #ffcf6b; emissiveIntensity: 0.9"></a-sphere>
+
+  <!-- Signage on back wall -->
+  <a-plane id="welcomeSign" position="0 2.05 -2.55" width="2.4" height="0.7"
+           label="text: 퍼스트 베이킹 공방\n제과제빵 화성학원; color: #5b3a21; bg: #f8edd6; size: 60; width: 768; height: 224"></a-plane>
+
+  <!-- Work table -->
+  <a-box position="0 0.45 -0.6" width="1.4" height="0.06" depth="0.8" color="#c99b66"></a-box>
+  <a-box position="0 0.22 -0.6" width="1.36" height="0.44" depth="0.76" color="#8a5a32"></a-box>
+
+  <!-- Mixing bowl -->
+  <a-entity id="bowl" position="0 0.55 -0.55">
+    <a-cylinder radius="0.18" height="0.02" position="0 -0.07 0" color="#7a4a28"></a-cylinder>
+    <a-torus radius="0.18" radius-tubular="0.025" rotation="90 0 0" color="#d8d2c4"></a-torus>
+    <a-cylinder radius="0.165" height="0.12" position="0 -0.02 0" color="#e8e2d4" opacity="0.85"></a-cylinder>
+    <a-cylinder id="bowlFill" radius="0.15" height="0.01" position="0 -0.05 0" color="#f0e3c0" visible="false"></a-cylinder>
+  </a-entity>
+
+  <!-- Oven (right side) -->
+  <a-entity id="oven" position="0.95 0 -0.55">
+    <a-box position="0 0.42 0" width="0.6" height="0.84" depth="0.55" color="#4a4a52"></a-box>
+    <a-box id="ovenDoor" position="0 0.42 0.29" width="0.5" height="0.5" depth="0.04" color="#2a2a30"></a-box>
+    <a-plane id="ovenGlow" position="0 0.42 0.315" width="0.42" height="0.42" color="#ff7a1a"
+             material="emissive: #ff7a1a; emissiveIntensity: 0.0; opacity: 0.0; transparent: true"></a-plane>
+    <a-plane position="0 0.86 0.29" width="0.46" height="0.12"
+             label="text: OVEN; color: #f2c14e; size: 56; width: 256; height: 96"></a-plane>
+  </a-entity>
+
+  <!-- Cooling rack (left side) -->
+  <a-entity id="rack" position="-0.95 0 -0.55">
+    <a-box position="0 0.45 0" width="0.6" height="0.04" depth="0.5" color="#9a9a9a"></a-box>
+    <a-box position="0 0.22 0" width="0.05" height="0.44" depth="0.05" color="#6a6a6a"></a-box>
+    <a-plane position="0 0.78 0" rotation="0 0 0" width="0.56" height="0.16"
+             label="text: 식힘망; color: #5b3a21; bg: #f8edd6; size: 48; width: 256; height: 96"></a-plane>
+  </a-entity>
+
+  <!-- Ingredients (direct children of scene = world coords) -->
+  <a-entity id="flour" class="grabbable clickable" ingredient="kor: 밀가루" position="-0.45 0.56 -0.4">
+    <a-box width="0.12" height="0.14" depth="0.08" color="#f4ecd8"></a-box>
+    <a-plane position="0 0 0.045" width="0.1" height="0.1" label="text: 밀가루; color:#9a6b3a; size:42; width:128; height:128"></a-plane>
+  </a-entity>
+
+  <a-entity id="butter" class="grabbable clickable" ingredient="kor: 버터" position="-0.15 0.56 -0.4">
+    <a-box width="0.12" height="0.06" depth="0.07" color="#f2c14e"></a-box>
+  </a-entity>
+
+  <a-entity id="egg" class="grabbable clickable" ingredient="kor: 계란" position="0.15 0.56 -0.4">
+    <a-sphere radius="0.045" scale="1 1.25 1" color="#fff4e0"></a-sphere>
+  </a-entity>
+
+  <a-entity id="sugar" class="grabbable clickable" ingredient="kor: 설탕" position="0.45 0.56 -0.4">
+    <a-box width="0.1" height="0.12" depth="0.07" color="#ffffff"></a-box>
+    <a-plane position="0 0 0.04" width="0.08" height="0.08" label="text: 설탕; color:#c98; size:42; width:128; height:128"></a-plane>
+  </a-entity>
+
+  <!-- Dough (hidden until ingredients added) -->
+  <a-entity id="dough" class="grabbable clickable" dough visible="false" position="0 0.6 -0.55">
+    <a-sphere radius="0.08" scale="1 0.7 1" color="#e8cf9e"></a-sphere>
+  </a-entity>
+
+  <!-- Instruction panel (floats above table) -->
+  <a-plane id="info" position="0 1.35 -1.1" width="1.3" height="0.34"
+           label="text: 그립 버튼으로 재료를 집어\n그릇에 넣어보세요!; color: #fff6e6; bg: #5b3a21; size: 46; width: 768; height: 200"></a-plane>
+
+  <!-- Score panel -->
+  <a-plane id="score" position="0 1.72 -1.1" width="0.9" height="0.22"
+           label="text: 구운 빵: 0개; color: #5b3a21; bg: #f2c14e; size: 48; width: 512; height: 128"></a-plane>
+
+  <!-- Player rig -->
+  <a-entity id="rig" smooth-locomotion position="0 0 0.4">
+    <a-entity id="head" camera look-controls wasd-controls="acceleration: 18" position="0 1.6 0">
+      <a-entity cursor="rayOrigin: mouse" raycaster="objects: .clickable; far: 6"></a-entity>
+    </a-entity>
+    <a-entity id="leftHand" hand-grab oculus-touch-controls="hand: left"></a-entity>
+    <a-entity id="rightHand" hand-grab oculus-touch-controls="hand: right"
+              raycaster="objects: .clickable; far: 6; lineColor: #f2c14e; lineOpacity: 0.75"
+              cursor="rayOrigin: entity; fuse: false; downEvents: triggerdown; upEvents: triggerup"></a-entity>
+  </a-entity>
+</a-scene>
+
+<script>
+/* ---------- audio ---------- */
+let actx;
+function tone(freq, dur, type){
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type||'sine'; o.frequency.value = freq;
+    g.gain.value = 0.14; o.connect(g); g.connect(actx.destination);
+    o.start(); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    o.stop(actx.currentTime + dur);
+  }catch(e){}
+}
+function chime(){ tone(523,0.14,'triangle'); setTimeout(()=>tone(659,0.14,'triangle'),130); setTimeout(()=>tone(784,0.22,'triangle'),260); }
+
+/* ---------- canvas korean label ---------- */
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+AFRAME.registerComponent('label', {
+  schema: {
+    text:{default:''}, color:{default:'#ffffff'}, bg:{default:'none'},
+    size:{default:48}, width:{default:512}, height:{default:256}
+  },
+  init(){ this.draw(); },
+  update(){ this.draw(); },
+  draw(){
+    const d = this.data;
+    const c = document.createElement('canvas');
+    c.width = d.width; c.height = d.height;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0,0,c.width,c.height);
+    if(d.bg !== 'none'){ ctx.fillStyle = d.bg; roundRect(ctx,4,4,c.width-8,c.height-8,36); ctx.fill(); }
+    ctx.fillStyle = d.color;
+    ctx.font = '800 ' + d.size + 'px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const lines = d.text.split('\n');
+    const lh = d.size * 1.3;
+    const startY = c.height/2 - (lines.length-1)*lh/2;
+    lines.forEach((ln,i)=> ctx.fillText(ln, c.width/2, startY + i*lh));
+    if(!this.tex){ this.tex = new THREE.CanvasTexture(c); this.tex.anisotropy = 4; }
+    else { this.tex.image = c; }
+    this.tex.needsUpdate = true;
+    const apply = ()=>{
+      const mesh = this.el.getObject3D('mesh');
+      if(mesh && mesh.material){
+        mesh.material.map = this.tex;
+        mesh.material.transparent = true;
+        mesh.material.needsUpdate = true;
+      }
+    };
+    if(this.el.getObject3D('mesh')) apply();
+    else this.el.addEventListener('object3dset', apply, {once:true});
+  }
+});
+
+/* ---------- grabbing (grip = grab nearby) ---------- */
+AFRAME.registerComponent('hand-grab', {
+  init(){
+    this.held = null;
+    this.wp = new THREE.Vector3();
+    this.op = new THREE.Vector3();
+    this.el.addEventListener('gripdown', ()=>this.grab());
+    this.el.addEventListener('gripup', ()=>this.release());
+  },
+  grab(){
+    if(this.held) return;
+    this.el.object3D.getWorldPosition(this.wp);
+    let best=null, bd=0.30;
+    document.querySelectorAll('.grabbable').forEach(g=>{
+      if(!g.object3D.visible || g.dataset.locked) return;
+      g.object3D.getWorldPosition(this.op);
+      const dist = this.wp.distanceTo(this.op);
+      if(dist < bd){ bd = dist; best = g; }
+    });
+    if(best){
+      this.held = best;
+      best.dataset.locked = '1';
+      best.emit('grabbed');
+      this.pulse(0.4, 50);
+    }
+  },
+  release(){
+    if(!this.held) return;
+    const g = this.held; this.held = null;
+    delete g.dataset.locked;
+    g.emit('released');
+  },
+  pulse(s,d){
+    const tc = this.el.components['tracked-controls'];
+    const gp = tc && tc.controller;
+    if(gp && gp.hapticActuators && gp.hapticActuators[0]){
+      try{ gp.hapticActuators[0].pulse(s,d); }catch(e){}
+    }
+  },
+  tick(){
+    if(this.held){
+      this.el.object3D.getWorldPosition(this.wp);
+      this.held.object3D.position.copy(this.wp);
+    }
+  }
+});
+
+/* ---------- ingredient ---------- */
+AFRAME.registerComponent('ingredient', {
+  schema:{ kor:{default:''} },
+  init(){
+    this.home = this.el.object3D.position.clone();
+    this.el.addEventListener('released', ()=>this.onRelease());
+    this.el.addEventListener('click', ()=>this.onClick());
+  },
+  game(){ return this.el.sceneEl.components['bakery-game']; },
+  onRelease(){
+    if(this.el.dataset.added) return;
+    const p = new THREE.Vector3(); this.el.object3D.getWorldPosition(p);
+    const bp = new THREE.Vector3();
+    document.querySelector('#bowl').object3D.getWorldPosition(bp);
+    if(p.distanceTo(bp) < 0.45){ this.game().addToBowl(this.el); }
+    else { this.toHome(); }
+  },
+  onClick(){
+    if(this.el.dataset.added) return;
+    this.game().addToBowl(this.el);
+  },
+  toHome(){
+    const h = this.home;
+    this.el.setAttribute('animation__home', {property:'position', to:`${h.x} ${h.y} ${h.z}`, dur:400, easing:'easeOutQuad'});
+  },
+  reset(){
+    delete this.el.dataset.added;
+    this.el.removeAttribute('animation__home');
+    this.el.object3D.visible = true;
+    this.el.object3D.position.copy(this.home);
+  }
+});
+
+/* ---------- dough ---------- */
+AFRAME.registerComponent('dough', {
+  init(){
+    this.el.addEventListener('released', ()=>this.onRelease());
+    this.el.addEventListener('click', ()=>this.bake());
+  },
+  game(){ return this.el.sceneEl.components['bakery-game']; },
+  onRelease(){
+    const p = new THREE.Vector3(); this.el.object3D.getWorldPosition(p);
+    const op = new THREE.Vector3();
+    document.querySelector('#oven').object3D.getWorldPosition(op);
+    op.y += 0.42;
+    if(p.distanceTo(op) < 0.55){ this.bake(); }
+  },
+  bake(){
+    if(this.el.dataset.added) return;
+    this.el.dataset.added = '1';
+    this.game().bake();
+  }
+});
+
+/* ---------- smooth locomotion (left thumbstick) ---------- */
+AFRAME.registerComponent('smooth-locomotion', {
+  schema:{ speed:{default:1.4} },
+  init(){
+    this.move = {x:0,y:0};
+    this.camEl = this.el.querySelector('[camera]');
+    this.dir = new THREE.Vector3();
+    this.right = new THREE.Vector3();
+    this.up = new THREE.Vector3(0,1,0);
+    this.el.addEventListener('thumbstickmoved', e=>{
+      if(e.target.id === 'leftHand'){ this.move.x = e.detail.x; this.move.y = e.detail.y; }
+    });
+  },
+  tick(t, dt){
+    if(!dt) return;
+    const m = this.move;
+    if(Math.hypot(m.x, m.y) < 0.15) return;
+    const cam = this.camEl.object3D;
+    cam.getWorldDirection(this.dir); this.dir.y = 0; this.dir.normalize();
+    this.right.crossVectors(this.dir, this.up).normalize();
+    const step = this.data.speed * dt / 1000;
+    const pos = this.el.object3D.position;
+    pos.addScaledVector(this.dir, -m.y * step);
+    pos.addScaledVector(this.right, m.x * step);
+    // keep inside room
+    pos.x = Math.max(-2.2, Math.min(2.2, pos.x));
+    pos.z = Math.max(-2.2, Math.min(2.2, pos.z));
+  }
+});
+
+/* ---------- game manager ---------- */
+AFRAME.registerComponent('bakery-game', {
+  init(){
+    this.added = 0;
+    this.score = 0;
+    this.products = [
+      {kor:'크루아상', build:this.croissant},
+      {kor:'바게트', build:this.baguette},
+      {kor:'마카롱', build:this.macaron}
+    ];
+    this.pIndex = 0;
+  },
+  info(t){ document.querySelector('#info').setAttribute('label','text', t); },
+  addToBowl(el){
+    if(el.dataset.added) return;
+    el.dataset.added = '1';
+    const bp = new THREE.Vector3();
+    document.querySelector('#bowl').object3D.getWorldPosition(bp);
+    el.setAttribute('animation__in', {property:'position', to:`${bp.x} ${bp.y+0.04} ${bp.z}`, dur:300, easing:'easeInQuad'});
+    tone(620 + this.added*60, 0.16, 'sine');
+    setTimeout(()=>{ el.object3D.visible = false; }, 310);
+    this.added++;
+    document.querySelector('#bowlFill').setAttribute('visible', true);
+    document.querySelector('#bowlFill').setAttribute('height', 0.01 + this.added*0.025);
+    if(this.added >= 4){ this.makeDough(); }
+    else { this.info(`재료 ${this.added}/4 넣었어요!\n계속 넣어주세요`); }
+  },
+  makeDough(){
+    this.info('반죽 완성! 🍞\n집어서 오븐에 넣어요');
+    tone(440, 0.25, 'triangle');
+    const d = document.querySelector('#dough');
+    const bp = new THREE.Vector3();
+    document.querySelector('#bowl').object3D.getWorldPosition(bp);
+    d.object3D.position.set(bp.x, bp.y + 0.12, bp.z);
+    delete d.dataset.added;
+    d.object3D.visible = true;
+    d.setAttribute('animation__pop', {property:'scale', from:'0.2 0.2 0.2', to:'1 1 1', dur:350, easing:'easeOutBack'});
+  },
+  bake(){
+    const d = document.querySelector('#dough');
+    const op = new THREE.Vector3();
+    document.querySelector('#oven').object3D.getWorldPosition(op);
+    d.setAttribute('animation__into', {property:'position', to:`${op.x} ${op.y+0.42} ${op.z}`, dur:300, easing:'easeInQuad'});
+    setTimeout(()=>{ d.object3D.visible = false; }, 310);
+    this.info('굽는 중... 🔥');
+    tone(200, 0.4, 'sawtooth');
+    const glow = document.querySelector('#ovenGlow');
+    glow.setAttribute('material','emissiveIntensity', 1.1);
+    glow.setAttribute('material','opacity', 0.85);
+    setTimeout(()=>{
+      glow.setAttribute('material','emissiveIntensity', 0.0);
+      glow.setAttribute('material','opacity', 0.0);
+      this.finish();
+    }, 3000);
+  },
+  finish(){
+    this.score++;
+    document.querySelector('#score').setAttribute('label','text', `구운 빵: ${this.score}개`);
+    chime();
+    const prod = this.products[this.pIndex % this.products.length];
+    this.pIndex++;
+    const rack = new THREE.Vector3();
+    document.querySelector('#rack').object3D.getWorldPosition(rack);
+    const ent = document.createElement('a-entity');
+    ent.setAttribute('position', `${rack.x + (Math.random()*0.3-0.15)} ${rack.y + 0.5} ${rack.z + (Math.random()*0.2-0.1)}`);
+    prod.build(ent);
+    ent.setAttribute('animation__pop', {property:'scale', from:'0.1 0.1 0.1', to:'1 1 1', dur:450, easing:'easeOutBack'});
+    this.el.appendChild(ent);
+    this.steam(rack.x, rack.y + 0.55, rack.z);
+    this.info(`${prod.kor} 완성! 🥐\n새 재료로 또 만들어보세요`);
+    setTimeout(()=>this.resetRound(), 1200);
+  },
+  resetRound(){
+    this.added = 0;
+    document.querySelector('#bowlFill').setAttribute('visible', false);
+    document.querySelectorAll('[ingredient]').forEach(el=>{
+      el.components.ingredient.reset();
+    });
+  },
+  steam(x,y,z){
+    for(let i=0;i<4;i++){
+      const s = document.createElement('a-sphere');
+      s.setAttribute('radius', 0.03);
+      s.setAttribute('color', '#ffffff');
+      s.setAttribute('opacity', 0.6);
+      s.setAttribute('material', 'transparent: true');
+      s.setAttribute('position', `${x + (Math.random()*0.1-0.05)} ${y} ${z}`);
+      s.setAttribute('animation__rise', {property:'position', to:`${x} ${y+0.5} ${z}`, dur:1500, delay:i*150, easing:'easeOutQuad'});
+      s.setAttribute('animation__fade', {property:'opacity', to:0, dur:1500, delay:i*150});
+      this.el.appendChild(s);
+      setTimeout(()=>s.remove(), 2000 + i*150);
+    }
+  },
+  /* product builders */
+  croissant(ent){
+    const t = document.createElement('a-torus');
+    t.setAttribute('radius', 0.07); t.setAttribute('radius-tubular', 0.03);
+    t.setAttribute('arc', 220); t.setAttribute('color', '#d39a52');
+    t.setAttribute('rotation', '0 0 90');
+    ent.appendChild(t);
+  },
+  baguette(ent){
+    const c = document.createElement('a-cylinder');
+    c.setAttribute('radius', 0.035); c.setAttribute('height', 0.22);
+    c.setAttribute('color', '#cf9b54'); c.setAttribute('rotation', '0 0 90');
+    ent.appendChild(c);
+  },
+  macaron(ent){
+    const top = document.createElement('a-sphere');
+    top.setAttribute('radius', 0.05); top.setAttribute('scale', '1 0.5 1');
+    top.setAttribute('position', '0 0.03 0'); top.setAttribute('color', '#f7c5d9');
+    const bot = document.createElement('a-sphere');
+    bot.setAttribute('radius', 0.05); bot.setAttribute('scale', '1 0.5 1');
+    bot.setAttribute('position', '0 -0.03 0'); bot.setAttribute('color', '#f7c5d9');
+    const cream = document.createElement('a-cylinder');
+    cream.setAttribute('radius', 0.045); cream.setAttribute('height', 0.025); cream.setAttribute('color', '#fff3da');
+    ent.appendChild(top); ent.appendChild(cream); ent.appendChild(bot);
+  }
+});
+
+/* ---------- intro overlay ---------- */
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  document.getElementById('intro').style.display = 'none';
+});
+</script>
+</body>
+</html>
